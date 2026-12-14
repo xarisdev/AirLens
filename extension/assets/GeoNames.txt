@@ -1,0 +1,8 @@
+AirLens offline city index (cities.tsv)
+Source: GeoNames, https://www.geonames.org/
+Extract: https://download.geonames.org/export/dump/cities1000.zip
+Retrieved 2026-12-14. Licensed under Creative Commons Attribution 4.0
+International, https://creativecommons.org/licenses/by/4.0/
+Adapted by AirLens: filtered place types and columns, rounded city
+centroids to four decimal places and sorted by latitude.
+GeoNames provides the data as is and does not endorse AirLens.

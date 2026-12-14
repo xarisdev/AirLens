@@ -52,16 +52,17 @@
           ><span data-text="select"></span>
         </h1>
         <p data-text="intro" id="intro"></p>
-        <div class="search">
+        <form class="search">
           <svg viewBox="0 0 24 24">
             <circle cx="10" cy="10" r="7" />
             <path d="m15 15 6 6" />
           </svg>
           <input id="query" autocomplete="off" maxlength="80" data-label="search" />
-          <button id="clear" hidden data-label="clear">
+          <button type="button" id="clear" hidden data-label="clear">
             <svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></svg>
           </button>
-        </div>
+          <button id="submit" data-text="submit" disabled></button>
+        </form>
         <button class="primary" id="auto">
           <svg><use href="#target" /></svg><span data-text="auto"></span>
         </button>
@@ -69,6 +70,22 @@
         <div role="status" id="notice"></div>
         <h2 id="popular" data-text="popular"></h2>
         <div id="results"></div>
+        <div class="controls">
+          <button id="forget" hidden data-text="forget"></button>
+          <a
+            href="https://github.com/xarisdev/AirLens/blob/main/PRIVACY.md"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-text="policy"
+          ></a>
+        </div>
+        <dialog id="nearby" aria-labelledby="town">
+          <h2 data-text="found"></h2>
+          <h1 id="town"></h1>
+          <p data-text="share"></p>
+          <button class="primary" id="confirm" data-text="confirm"></button>
+          <button id="cancel" data-text="cancel"></button>
+        </dialog>
       </div>
     </main>
     <main id="dashboard" hidden>

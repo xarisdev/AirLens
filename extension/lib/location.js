@@ -1,5 +1,3 @@
-import { request, searchCities } from './iqair.js';
-
 function distance(a, b) {
   const rad = Math.PI / 180;
   const lat = (a.latitude - b.latitude) * rad;
@@ -18,24 +16,38 @@ export function nearest(cities, position) {
   return matches.sort((a, b) => a.km - b.km)[0]?.city;
 }
 
-export async function locate(lang, signal) {
+// Compare the position to bundled town centres, never to a remote service.
+// Return only a public index entry. The device coordinates stay in this call.
+export function findTown(index, position) {
+  let best;
+  let radius = 50;
+  for (const line of index.split('\n')) {
+    const latitude = parseFloat(line);
+    // Half a degree of latitude spans over 55 km. Rows are ordered south to north.
+    if (latitude < position.latitude - 0.5) continue;
+    if (latitude > position.latitude + 0.5) break;
+    const [, lon, country, name] = line.split('\t');
+    if (!name) continue;
+    const coordinates = { latitude, longitude: Number(lon) };
+    const km = distance(coordinates, position);
+    if (km <= radius) {
+      best = { name, country, coordinates };
+      radius = km;
+    }
+  }
+  return best;
+}
+
+export async function locate(signal) {
   const { coords } = await new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(resolve, reject, {
       timeout: 12000,
       maximumAge: 300000,
     });
   });
-  const url = new URL('https://api.bigdatacloud.net/data/reverse-geocode-client');
-  url.search = new URLSearchParams({
-    latitude: coords.latitude.toFixed(2),
-    longitude: coords.longitude.toFixed(2),
-    localityLanguage: lang,
-  });
-  const place = await (await request(url, signal)).json();
-  for (const name of new Set([place.city, place.locality])) {
-    if (!name) continue;
-    const city = nearest(await searchCities(name, lang, signal), coords);
-    if (city) return city;
-  }
-  throw new Error('No nearby city');
+  signal.throwIfAborted();
+  const index = await fetch(chrome.runtime.getURL('assets/cities.tsv'), { signal });
+  const town = findTown(await index.text(), coords);
+  if (!town) throw new Error('No nearby town');
+  return town;
 }

@@ -161,16 +161,12 @@ header span,
     transform: rotate(360deg);
   }
 }
-#landscape {
-  width: 100%;
-  display: block;
-}
 .picker-body {
   padding: 18px 21px 12px;
 }
 #intro {
-  margin: 5px 0 15px;
-  font-size: 12.5px;
+  margin: 5px 0 11px;
+  font-size: 12px;
 }
 .search {
   border: 1px solid #c7d7e8;
@@ -208,8 +204,8 @@ input::placeholder {
 }
 #privacy {
   text-align: center;
-  font-size: 11px;
-  margin: 6px 0 13px;
+  font-size: 10.5px;
+  margin: 6px 0 9px;
 }
 #popular {
   color: var(--muted);
@@ -496,4 +492,67 @@ section h2 {
 }
 #city:focus-visible {
   outline-offset: 1px;
+}
+#landscape {
+  width: 100%;
+  display: block;
+  height: 104px;
+  object-fit: cover;
+  object-position: center 65%;
+}
+#picker:has(#forget:not([hidden])) #landscape {
+  height: 72px;
+}
+#query {
+  min-width: 0;
+}
+#submit {
+  color: var(--blue);
+  font-weight: 800;
+  height: 34px;
+  padding: 0 4px;
+}
+#submit:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.controls {
+  margin-top: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+.controls a {
+  color: var(--muted);
+  text-decoration: underline;
+}
+#forget {
+  color: #9c313d;
+  font-weight: 700;
+  padding: 3px;
+}
+dialog {
+  border: none;
+  border-radius: 18px;
+  padding: 23px;
+  width: 318px;
+  text-align: center;
+  color: inherit;
+}
+dialog::backdrop {
+  background: #142c4799;
+}
+dialog h1 {
+  justify-content: center;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+dialog p {
+  margin: 12px 0 18px;
+}
+#cancel {
+  margin: 14px auto 0;
+  font-weight: 700;
+  color: var(--blue);
 }

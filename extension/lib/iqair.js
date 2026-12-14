@@ -90,7 +90,7 @@ export function parseReport(html, id) {
   };
 }
 
-export async function loadReport(city) {
-  const response = await request(cityUrl(city.path));
+export async function loadReport(city, signal) {
+  const response = await request(cityUrl(city.path), signal);
   return parseReport(await response.text(), city.id);
 }

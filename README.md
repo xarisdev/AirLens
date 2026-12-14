@@ -9,7 +9,7 @@
 1. [Скачайте ZIP](https://github.com/xarisdev/AirLens/archive/refs/heads/main.zip) и распакуйте его в постоянную папку.
 2. Откройте `edge://extensions` и включите **Режим разработчика**.
 3. Нажмите **Загрузить распакованное** и выберите папку **extension** с файлом `manifest.json`.
-4. В меню расширений закрепите AirLens на панели. Нажмите на значок и введите название города или выберите **Определить моё местоположение**.
+4. В меню расширений закрепите AirLens на панели. Нажмите на значок и введите название города, нажмите **Найти** или выберите **Определить моё местоположение**.
 
 Сборка и API-ключ не нужны. Чтобы сменить город, нажмите на его название. Язык по умолчанию зависит от настроек Edge. Переключатель **RU / EN** сохраняет выбор.
 
@@ -31,7 +31,8 @@
 ## Доступ и данные
 
 - `storage` хранит локально город, язык, последнюю сводку и состояние обновления. `alarms` запускает фоновую проверку, пока Edge работает.
-- `geolocation` объявлено в манифесте при установке. Только нажатие кнопки автоопределения запрашивает геопозицию устройства. AirLens округляет координаты до двух десятичных знаков и отправляет их в [BigDataCloud](https://www.bigdatacloud.com/) для определения города. Среди одноимённых результатов IQAir выбирается ближайший в радиусе 50 км. Точные координаты не сохраняются. Для ручного поиска геопозиция не нужна.
+- `geolocation` используется только по кнопке. AirLens находит ближайший населённый пункт в радиусе 50 км по встроенному справочнику [GeoNames](https://www.geonames.org/) ([CC BY 4.0](extension/assets/GeoNames.txt)). Название будет отправлено в IQAir после подтверждения. Координаты устройства не сохраняются и не передаются.
+- Чтобы остановить мониторинг, нажмите название города и выберите **Удалить город и остановить обновления**. Подробнее в [политике конфиденциальности](PRIVACY.md).
 - Поиск и перевод названий обращаются к `website-api.airvisual.com`. Сводка берётся из встроенных данных публичной страницы города на `www.iqair.com`. Расширение читает JSON без исполнения кода сайта. Изменение формата страницы или ограничение доступа со стороны IQAir может потребовать обновления расширения.
 - AirLens — независимый проект. В комплект входит шрифт Manrope под [лицензией OFL](extension/assets/Manrope-LICENSE.txt).
 
@@ -47,10 +48,12 @@ npm run test:edge
 
 `npm run check` проверяет форматирование и запускает автономные тесты. Для `npm run test:edge` нужны установленный Microsoft Edge и интернет. Нестандартный путь к браузеру можно указать в переменной `EDGE_PATH`. Проверка использует временный профиль, подставные координаты Москвы и действующие страницы IQAir.
 
+Чтобы обновить справочник, скачайте [cities1000.zip](https://download.geonames.org/export/dump/cities1000.zip) и запустите `python3 scripts/build-cities.py /путь/к/cities1000.zip`. Обновите дату в `extension/assets/GeoNames.txt`. Сборка ZIP для Partner Center из коммита выполняется командой `git archive --format=zip -o AirLens.zip HEAD:extension`.
+
 ## English
 
 [Download the ZIP](https://github.com/xarisdev/AirLens/archive/refs/heads/main.zip), extract it and open `edge://extensions`. Enable **Developer mode**, click **Load unpacked** and select the **extension** directory. Pin AirLens, open it and search for a city or select **Use my location**. Click the city name to change it. No build or API key is required.
 
 The icon shows the latest hourly US AQI category from IQAir. A gray icon means there is no reading from the last hour. The popup shows local city time, available pollutants, weather and a six-hour forecast. The extension uses public IQAir page data and may need an update if the format changes.
 
-Location access is declared at installation. Only the location button requests a position and sends coordinates rounded to two decimal places to BigDataCloud. AirLens sends city searches to IQAir and stores the selected city, language, report and refresh state locally.
+**Use my location** finds a nearby town on your device using bundled GeoNames data. Only the confirmed town name is used for the IQAir search. AirLens never stores or transmits your device coordinates. Click the city name and choose **Forget city and stop updates** to stop monitoring and clear city data. See the [Privacy Policy](PRIVACY.md).

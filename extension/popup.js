@@ -2,7 +2,7 @@ import { renderDashboard } from './dashboard.js';
 import { $, element, icon } from './dom.js';
 import { browserLanguage, strings } from './lib/i18n.js';
 import { searchCities } from './lib/iqair.js';
-import { locate } from './lib/location.js';
+import { locate, nearest } from './lib/location.js';
 
 const popular = [
   ['7McFS9nFSf5TQmwva', '/uk/england/london'],
@@ -16,7 +16,7 @@ let state = await storage.get();
 let lang = state.lang ?? browserLanguage();
 let t = strings[lang];
 let choosing = !state.city;
-let debounce;
+let candidate;
 let controller;
 
 function translate() {
@@ -39,7 +39,8 @@ function render() {
   $('#refresh').hidden = choosing;
   $('#dashboard').hidden = choosing;
   $('#back').hidden = !state.city;
-  if (choosing) search();
+  $('#forget').hidden = !state.city;
+  if (choosing) showPicker();
   else renderDashboard(state, lang, () => send('refresh'));
 }
 
@@ -58,7 +59,7 @@ async function send(type, payload = {}) {
 }
 
 function stopSearch() {
-  clearTimeout(debounce);
+  candidate = undefined;
   controller?.abort();
   $('#auto').disabled = false;
   $('#auto span').textContent = t.auto;
@@ -93,40 +94,55 @@ function showCities(cities) {
   results.scrollTop = 0;
 }
 
-function search() {
+function showPicker() {
   stopSearch();
-  const term = query.value.trim();
   $('#clear').hidden = !query.value;
-  $('#popular').hidden = Boolean(term);
-  $('#picker').classList.toggle('searching', Boolean(term));
-  if (!term) {
-    showCities(
-      popular.map(([id, path], i) => {
-        const [name, country] = t.cities[i];
-        return { id, path, name, country };
-      }),
-    );
-    return;
-  }
+  $('#submit').disabled = !query.value.trim();
+  $('#popular').hidden = false;
+  $('#picker').classList.remove('searching');
+  showCities(
+    popular.map(([id, path], i) => {
+      const [name, country] = t.cities[i];
+      return { id, path, name, country };
+    }),
+  );
+}
+
+// A search starts only after the user submits a name or confirms a local match.
+async function search(town) {
+  const term = town?.name ?? query.value.trim();
+  if (!term) return;
+  stopSearch();
+  $('#popular').hidden = true;
+  $('#picker').classList.add('searching');
   showCities([]);
   $('#notice').textContent = t.searching;
   controller = new AbortController();
   const signal = controller.signal;
-  debounce = setTimeout(async () => {
-    try {
-      const cities = await searchCities(
-        term,
-        lang,
-        AbortSignal.any([signal, AbortSignal.timeout(12000)]),
-      );
-      if (signal.aborted) return;
-      $('#notice').textContent = cities.length ? '' : t.empty;
-      showCities(cities);
-    } catch {
-      if (!signal.aborted) $('#notice').textContent = t.searchError;
+  try {
+    const cities = await searchCities(
+      term,
+      lang,
+      AbortSignal.any([signal, AbortSignal.timeout(12000)]),
+    );
+    if (signal.aborted) return;
+    if (town) {
+      const match = nearest(cities, town.coordinates);
+      if (match) select(match);
+      else $('#notice').textContent = t.geoError;
+      return;
     }
-  }, 300);
+    $('#notice').textContent = cities.length ? '' : t.empty;
+    showCities(cities);
+  } catch {
+    if (!signal.aborted) $('#notice').textContent = t.searchError;
+  }
 }
+
+$('.search').onsubmit = (event) => {
+  event.preventDefault();
+  void search();
+};
 
 $('#auto').onclick = async () => {
   stopSearch();
@@ -135,9 +151,12 @@ $('#auto').onclick = async () => {
   $('#auto').disabled = true;
   $('#auto span').textContent = t.locating;
   try {
-    const city = await locate(lang, AbortSignal.any([signal, AbortSignal.timeout(30000)]));
+    const town = await locate(signal);
     if (signal.aborted) return;
-    select(city);
+    candidate = town;
+    const country = new Intl.DisplayNames([lang], { type: 'region' }).of(town.country);
+    $('#town').textContent = town.name + ', ' + country;
+    $('#nearby').showModal();
   } catch (error) {
     if (!signal.aborted) $('#notice').textContent = error.code === 1 ? t.denied : t.geoError;
   } finally {
@@ -146,6 +165,21 @@ $('#auto').onclick = async () => {
       $('#auto span').textContent = t.auto;
     }
   }
+};
+
+$('#confirm').onclick = () => {
+  $('#nearby').close();
+  if (candidate) void search(candidate);
+};
+$('#cancel').onclick = () => $('#nearby').close();
+$('#nearby').onclose = () => {
+  candidate = undefined;
+};
+$('#forget').onclick = async () => {
+  stopSearch();
+  query.value = '';
+  await send('forget');
+  render();
 };
 
 for (const button of languages)
@@ -169,13 +203,10 @@ $('#back').onclick = () => {
 };
 $('#clear').onclick = () => {
   query.value = '';
-  search();
+  showPicker();
   query.focus();
 };
-query.oninput = search;
-query.onkeydown = (event) => {
-  if (event.key === 'Enter' && query.value.trim() && !event.isComposing) $('.result')?.click();
-};
+query.oninput = showPicker;
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== 'local') return;
   state = await storage.get();

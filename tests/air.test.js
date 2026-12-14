@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { clock, fresh, HOUR, level } from '../extension/lib/aqi.js';
-import { nearest } from '../extension/lib/location.js';
+import { readFileSync } from 'node:fs';
+import { findTown, nearest } from '../extension/lib/location.js';
 import { cityLabel, strings } from '../extension/lib/i18n.js';
 import { cityUrl, parseReport } from '../extension/lib/iqair.js';
 
@@ -109,4 +110,21 @@ test('changed markup, wrong cities, missing AQI and impossible timestamps are re
   ]) {
     assert.throws(() => parseReport(invalid, 'test'));
   }
+});
+
+test('offline index returns public town centres only and handles remote locations', () => {
+  const index = readFileSync(new URL('../extension/assets/cities.tsv', import.meta.url), 'utf8');
+  const moscow = findTown(index, { latitude: 55.75, longitude: 37.62 });
+  assert.equal(moscow.name, 'Moscow');
+  assert.equal(moscow.country, 'RU');
+  assert.notEqual(moscow.coordinates.latitude, 55.75);
+  assert.equal(findTown(index, { latitude: 35.6895, longitude: 139.6917 }).name, 'Tokyo');
+  assert.equal(findTown(index, { latitude: 0, longitude: 0 }), undefined);
+});
+test('the manifest only grants access to IQAir', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url)));
+  assert.deepEqual(manifest.host_permissions, [
+    'https://website-api.airvisual.com/*',
+    'https://www.iqair.com/*',
+  ]);
 });

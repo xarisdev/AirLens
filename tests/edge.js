@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 
-const extension = resolve('extension');
+const extension = resolve(process.env.AIRLENS_DIR ?? 'extension');
 const browser = await chromium.launchPersistentContext('', {
   ...(process.env.EDGE_PATH ? { executablePath: process.env.EDGE_PATH } : { channel: 'msedge' }),
   headless: true,
@@ -17,9 +17,23 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  const requests = [];
+  browser.on('request', (r) => {
+    if (r.url().startsWith('https:')) requests.push(r.url());
+  });
   await page.goto(worker.url().replace('worker.js', 'popup.html'));
   await page.click('button[lang="ru"]');
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(await page.evaluate(() => document.body.offsetHeight <= 600));
+  await browser.setOffline(true);
+  await page.click('#auto');
+  await page.waitForSelector('#nearby[open]');
+  assert.match(await page.textContent('#town'), /Moscow/);
+  await page.click('#cancel');
+  await browser.setOffline(false);
   await page.fill('#query', 'Лондон');
+  assert.deepEqual(requests, []);
+  await page.press('#query', 'Enter');
   await page.locator('.result').filter({ hasText: 'Лондон' }).first().click();
   await page.waitForSelector('.score b');
   assert.match(
@@ -27,7 +41,11 @@ try {
     /\/ru\/air-quality\/uk\/england\/london$/,
   );
   await page.click('#city');
+  const before = requests.length;
   await page.click('#auto');
+  await page.waitForSelector('#nearby[open]');
+  assert.equal(requests.length, before);
+  await page.click('#confirm');
   await page.waitForFunction(() => document.querySelector('#city b').textContent === 'Москва');
   await page.waitForSelector('article:not([hidden])');
   await page.click('button[lang="en"]');
@@ -55,6 +73,18 @@ try {
   await page.waitForFunction(async () => (await chrome.action.getTitle({})).includes('No reading'));
   assert.equal(await page.textContent('.score b'), String(state.report.aqi));
   assert.match(await page.textContent('#status'), /last hour/);
+  await page.click('#city');
+  await page.click('#forget');
+  await page.waitForSelector('#forget', { state: 'hidden' });
+  assert.deepEqual(await worker.evaluate(() => chrome.storage.local.get()), { lang: 'en' });
+  assert.equal(await worker.evaluate(() => chrome.alarms.get('check-air')), undefined);
+  assert.equal(await worker.evaluate(() => chrome.action.getTitle({})), 'AirLens');
+  assert.ok(requests.some((url) => url.includes('q=Moscow')));
+  for (const url of requests) {
+    assert.ok(['website-api.airvisual.com', 'www.iqair.com'].includes(new URL(url).hostname));
+    assert.doesNotMatch(url, /latitude|longitude|55\.75|37\.62/);
+  }
+  console.log('Offline lookup, consent, network checks and erasure passed.');
   assert.deepEqual(errors, []);
   console.log('Offline alarm and expired cache passed.');
 } finally {

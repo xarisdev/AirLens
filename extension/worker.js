@@ -6,9 +6,13 @@ const storage = chrome.storage.local;
 const RETRY = 5 * 60000;
 const alarm = 'check-air';
 let pending;
-let selection = 0;
+let session = new AbortController();
 
-async function changeLanguage(lang) {
+function requestSignal(signal) {
+  return AbortSignal.any([signal, AbortSignal.timeout(15000)]);
+}
+
+async function changeLanguage(lang, signal) {
   await storage.set({ lang });
   const state = await storage.get();
   await paint(state);
@@ -16,9 +20,9 @@ async function changeLanguage(lang) {
   if (!city || city.lang === lang || cityLabel(city, translation, lang) !== city) return;
   // City labels are optional. Keep the selected spelling when offline.
   try {
-    const matches = await searchCities(city.name, lang);
+    const matches = await searchCities(city.name, lang, requestSignal(signal));
     const match = matches.find((item) => item.id === city.id);
-    if (!match || (await storage.get('city')).city.id !== city.id) return;
+    if (!match || signal.aborted) return;
     await storage.set({
       translation: { id: city.id, lang, name: match.name, country: match.country },
     });
@@ -61,7 +65,7 @@ async function paint({ city, translation, report, lang = browserLanguage() }) {
 // A selection can supersede an in-flight refresh, even after the popup closes.
 async function refresh(state) {
   if (pending?.id === state.city.id) return pending.task;
-  const job = { id: state.city.id };
+  const job = { id: state.city.id, signal: session.signal };
   pending = job;
   job.task = update(state, job).finally(() => {
     if (pending === job) pending = undefined;
@@ -73,7 +77,7 @@ async function update(state, job) {
   let report = state.report;
   let failed = false;
   try {
-    const result = await loadReport(state.city);
+    const result = await loadReport(state.city, requestSignal(job.signal));
     if (!report || result.time >= report.time) report = result;
   } catch {
     failed = true;
@@ -81,19 +85,32 @@ async function update(state, job) {
   if (pending !== job) return;
   const next = fresh(report) ? report.time + HOUR : Date.now() + RETRY;
   await storage.set({ report, failed, next });
+  if (job.signal.aborted) return;
   await chrome.alarms.create(alarm, { when: next });
   await paint(await storage.get());
 }
 
 async function handle(message) {
   if (message.type === 'language') {
-    return changeLanguage(message.lang);
+    return changeLanguage(message.lang, session.signal);
   }
-  if (message.type === 'select') selection++;
-  const revision = selection;
+  if (message.type === 'select' || message.type === 'forget') {
+    session.abort();
+    session = new AbortController();
+    pending = undefined;
+  }
+  const { signal } = session;
+  if (message.type === 'forget') {
+    await Promise.all([
+      storage.remove(['city', 'translation', 'report', 'failed', 'next']),
+      chrome.alarms.clear(alarm),
+      chrome.action.setTitle({ title: 'AirLens' }),
+      chrome.action.setIcon({ path: chrome.runtime.getManifest().icons }),
+    ]);
+    return;
+  }
   if (message.type === 'select') {
     const { id, path, name, country } = message.city;
-    pending = undefined;
     await storage.set({
       city: { id, path, name, country, lang: message.lang },
       translation: null,
@@ -103,12 +120,13 @@ async function handle(message) {
     });
   }
   const state = await storage.get();
-  if (!state.city || revision !== selection) return;
+  if (!state.city || signal.aborted) return;
   await paint(state);
+  if (signal.aborted) return;
   if (message.type === 'refresh' || !state.next || state.next <= Date.now()) {
     // Keep a recovery alarm in case the service worker stops mid-request.
     await chrome.alarms.create(alarm, { when: Date.now() + RETRY });
-    if (revision === selection) return refresh(state);
+    if (!signal.aborted) return refresh(state);
     return;
   }
   await chrome.alarms.create(alarm, { when: state.next });
