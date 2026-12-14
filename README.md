@@ -7,7 +7,7 @@
 
 AirLens показывает качество воздуха в выбранном городе прямо на панели Microsoft Edge. Цвет значка соответствует категории US AQI. Наведите курсор, чтобы узнать точное значение, или нажмите на значок, чтобы посмотреть прогноз на ближайшие шесть часов.
 
-[Скачать AirLens 1.0.1](https://github.com/xarisdev/AirLens/releases/download/v1.0.1/AirLens-1.0.1.zip) · [Конфиденциальность](PRIVACY.md#русская-версия) · [Сообщить о проблеме](https://github.com/xarisdev/AirLens/issues)
+[Скачать AirLens 1.0.1](https://raw.githubusercontent.com/xarisdev/AirLens/v1.0.1/dist/AirLens-1.0.1.zip) · [Конфиденциальность](PRIVACY.md#русская-версия) · [Сообщить о проблеме](https://github.com/xarisdev/AirLens/issues)
 
 <p>
   <img src="docs/city.png" width="45%" alt="Выбор города вручную или по геопозиции в AirLens">
@@ -16,7 +16,7 @@ AirLens показывает качество воздуха в выбранно
 
 ## Установка в Microsoft Edge
 
-1. Скачайте [AirLens-1.0.1.zip](https://github.com/xarisdev/AirLens/releases/download/v1.0.1/AirLens-1.0.1.zip) и распакуйте архив в постоянную папку.
+1. Скачайте [AirLens-1.0.1.zip](https://raw.githubusercontent.com/xarisdev/AirLens/v1.0.1/dist/AirLens-1.0.1.zip) и распакуйте архив в постоянную папку.
 2. Откройте `edge://extensions` и включите **Режим разработчика**.
 3. Нажмите **Загрузить распакованное** и выберите папку, в которой находится `manifest.json`. Если вы скачали исходный код репозитория, выберите папку [`extension/`](extension/).
 4. Закрепите AirLens на панели браузера. Нажмите на значок, введите название города и нажмите **Найти** или выберите **Определить моё местоположение** и подтвердите предложенный город.
