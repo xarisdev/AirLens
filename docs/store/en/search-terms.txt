@@ -1,0 +1,7 @@
+air quality
+AQI
+air pollution
+PM2.5
+air quality forecast
+air quality monitor
+PM10
