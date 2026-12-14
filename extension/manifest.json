@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "AirLens",
+  "version": "1.0.0",
+  "description": "__MSG_description__",
+  "default_locale": "en",
+  "permissions": ["storage", "alarms", "geolocation"],
+  "host_permissions": [
+    "https://website-api.airvisual.com/*",
+    "https://www.iqair.com/*",
+    "https://api.bigdatacloud.net/*"
+  ],
+  "icons": {
+    "16": "assets/icon16.png",
+    "32": "assets/icon32.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AirLens"
+  },
+  "background": { "service_worker": "worker.js", "type": "module" }
+}
