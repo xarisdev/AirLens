@@ -1,2 +1,4 @@
 node_modules/
 *.zip
+
+!dist/AirLens-1.0.1.zip
