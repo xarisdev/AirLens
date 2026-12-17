@@ -1,5 +1,8 @@
 {
+  "extensionName": {
+    "message": "AirLens — Air Quality & AQI Monitor"
+  },
   "description": {
-    "message": "Track hourly air quality in your city with IQAir data and a color-coded toolbar icon."
+    "message": "Monitor air quality in your city or at an IQAir station. Choose a station on the map or in the list to track its AQI."
   }
 }

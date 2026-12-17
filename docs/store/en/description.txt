@@ -1,9 +1,9 @@
 Check the air before you head out. AirLens shows the US Air Quality Index (AQI) for your chosen city in Microsoft Edge, with an hourly forecast for the next six hours.
 
-Pin AirLens to your toolbar and choose a city. The icon changes color with the air quality category. Hover over it to see the AQI value. If there is no reading from the past hour, the icon turns gray.
+Pin AirLens to your toolbar and choose a city. Pick a monitoring station on the map, search by station name or district, or select “Citywide” for the city report. Click the station name to switch later. The icon changes color with the air quality category. Hover over it to see the AQI value. If there is no reading from the past hour, the icon turns gray.
 
-Click the icon to see which pollutant contributes most to the index. The popup shows available concentrations of PM2.5, PM10 and other pollutants, along with temperature, humidity and wind speed. Times are local to the selected city. Select “View on IQAir” to open the city page for more detail.
+Click the icon to see which pollutant contributes most to the index. The popup shows available concentrations of PM2.5, PM10 and other pollutants, along with temperature, humidity and wind speed. Times are local to the selected city. Select “View on IQAir” to open the city or station page for more detail.
 
 Search by name or use your location. AirLens looks up nearby towns on your device. When you use location detection, AirLens sends the suggested town name to IQAir only after you confirm it. Click the city name to switch cities or stop updates and clear the saved city data.
 
-AirLens is an independent extension with English and Russian interfaces. No account or API key is required. Air quality data comes from IQAir. Available readings vary by city.
+AirLens is an independent extension with English and Russian interfaces. No account or API key is required. Air quality data comes from IQAir. Map data comes from OpenFreeMap and OpenStreetMap contributors. Available readings vary by station.

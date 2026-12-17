@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "AirLens",
-  "version": "1.0.1",
+  "name": "__MSG_extensionName__",
+  "version": "1.1.0",
   "description": "__MSG_description__",
   "default_locale": "en",
   "permissions": ["storage", "alarms", "geolocation"],
@@ -14,7 +14,11 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "AirLens"
+    "default_title": "__MSG_extensionName__"
   },
-  "background": { "service_worker": "worker.js", "type": "module" }
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "short_name": "AirLens"
 }

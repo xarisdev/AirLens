@@ -1,6 +1,6 @@
 import { fresh, HOUR, level, levels } from './lib/aqi.js';
 import { browserLanguage, cityLabel, strings } from './lib/i18n.js';
-import { loadReport, searchCities } from './lib/iqair.js';
+import { loadReport, reportUrl, searchCities } from './lib/iqair.js';
 
 const storage = chrome.storage.local;
 const RETRY = 5 * 60000;
@@ -47,7 +47,7 @@ function icon(size, color, ink) {
   return ctx.getImageData(0, 0, size, size);
 }
 
-async function paint({ city, translation, report, lang = browserLanguage() }) {
+async function paint({ city, station, translation, report, lang = browserLanguage() }) {
   if (!city) return;
   const t = strings[lang];
   const index = fresh(report) ? level(report.aqi) : -1;
@@ -58,14 +58,19 @@ async function paint({ city, translation, report, lang = browserLanguage() }) {
   const summary = index < 0 ? t.stale : [report.aqi, t.scale, '·', t.levels[index]].join(' ');
   await Promise.all([
     chrome.action.setIcon({ imageData }),
-    chrome.action.setTitle({ title: cityLabel(city, translation, lang).name + ' · ' + summary }),
+    chrome.action.setTitle({
+      title: [cityLabel(city, translation, lang).name, station?.name, summary]
+        .filter(Boolean)
+        .join(' · '),
+    }),
   ]);
 }
 
 // A selection can supersede an in-flight refresh, even after the popup closes.
 async function refresh(state) {
-  if (pending?.id === state.city.id) return pending.task;
-  const job = { id: state.city.id, signal: session.signal };
+  const id = state.station?.id ?? state.city.id;
+  if (pending?.id === id) return pending.task;
+  const job = { id, signal: session.signal };
   pending = job;
   job.task = update(state, job).finally(() => {
     if (pending === job) pending = undefined;
@@ -77,7 +82,7 @@ async function update(state, job) {
   let report = state.report;
   let failed = false;
   try {
-    const result = await loadReport(state.city, requestSignal(job.signal));
+    const result = await loadReport(state.city, state.station, requestSignal(job.signal));
     if (!report || result.time >= report.time) report = result;
   } catch {
     failed = true;
@@ -102,18 +107,23 @@ async function handle(message) {
   const { signal } = session;
   if (message.type === 'forget') {
     await Promise.all([
-      storage.remove(['city', 'translation', 'report', 'failed', 'next']),
+      storage.remove(['city', 'station', 'translation', 'report', 'failed', 'next']),
       chrome.alarms.clear(alarm),
-      chrome.action.setTitle({ title: 'AirLens' }),
+      chrome.action.setTitle({ title: chrome.i18n.getMessage('extensionName') }),
       chrome.action.setIcon({ path: chrome.runtime.getManifest().icons }),
     ]);
     return;
   }
   if (message.type === 'select') {
     const { id, path, name, country } = message.city;
+    const station = message.station;
+    reportUrl(message.city, station);
+    const { translation } = await storage.get('translation');
+    if (signal.aborted) return;
     await storage.set({
-      city: { id, path, name, country, lang: message.lang },
-      translation: null,
+      city: { id, path, name, country, lang: message.city.lang ?? message.lang },
+      station: station ? { id: station.id, name: station.name, path: station.path } : null,
+      translation: translation?.id === id ? translation : null,
       report: null,
       failed: false,
       next: 0,

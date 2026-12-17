@@ -1,6 +1,6 @@
 import { clock, fresh, level, levels } from './lib/aqi.js';
 import { cityLabel, strings } from './lib/i18n.js';
-import { cityUrl } from './lib/iqair.js';
+import { reportUrl } from './lib/iqair.js';
 import { $, element, icon } from './dom.js';
 
 const formulas = { pm25: 'PM2.5', pm10: 'PM10', o3: 'O₃', no2: 'NO₂', so2: 'SO₂', co: 'CO' };
@@ -65,13 +65,17 @@ function pollutant({ name, value, unit, aqi }, lang) {
   return item;
 }
 
-export function renderDashboard({ city, translation, report, failed }, lang, retry) {
+export function renderDashboard({ city, station, translation, report, failed }, lang, retry) {
   const t = strings[lang];
   const { name, country } = cityLabel(city, translation, lang);
   $('#city b').textContent = name;
   $('#city').title = [name, country].join(', ');
   $('#city').setAttribute('aria-label', t.switchCity + ', ' + name);
-  $('#details').href = cityUrl(city.path, lang);
+  const source = station?.name ?? t.wholeCity;
+  $('#change-station span').textContent = source;
+  $('#change-station').title = t.changeStation + ' · ' + source;
+  $('#change-station').setAttribute('aria-label', t.changeStation + ', ' + source);
+  $('#details').href = reportUrl(city, station, lang);
   const status = $('#status');
   const warning = report && !fresh(report) ? t.stale : failed ? t.error : '';
   status.textContent = warning || (report ? '' : t.loading);

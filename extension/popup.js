@@ -1,3 +1,4 @@
+import { openStations } from './stations.js';
 import { renderDashboard } from './dashboard.js';
 import { $, element, icon } from './dom.js';
 import { browserLanguage, strings } from './lib/i18n.js';
@@ -16,32 +17,46 @@ let state = await storage.get();
 let lang = state.lang ?? browserLanguage();
 let t = strings[lang];
 let choosing = !state.city;
+let stationCity;
+let closeStations;
 let candidate;
 let controller;
 
 function translate() {
   t = strings[lang];
   document.documentElement.lang = lang;
+  document.title = t.extensionName;
   for (const node of document.querySelectorAll('[data-text]')) {
     node.textContent = t[node.dataset.text];
   }
   for (const node of document.querySelectorAll('[data-label]')) {
     const label = t[node.dataset.label];
     node.setAttribute('aria-label', label);
-    node.title = label;
+    if (node.id !== 'map') node.title = label;
   }
   for (const button of languages) button.setAttribute('aria-pressed', button.lang === lang);
   query.placeholder = t.search;
 }
 
-function render() {
-  $('#picker').hidden = !choosing;
-  $('#refresh').hidden = choosing;
-  $('#dashboard').hidden = choosing;
+function render(keepResults = false) {
+  closeStations?.();
+  closeStations = undefined;
+  $('#stations').hidden = !stationCity;
+  $('#picker').hidden = !choosing || Boolean(stationCity);
+  $('#refresh').hidden = choosing || Boolean(stationCity);
+  $('#dashboard').hidden = choosing || Boolean(stationCity);
+  if (stationCity) {
+    closeStations = openStations(stationCity, lang, state, selectStation, () => {
+      stationCity = undefined;
+      render(Boolean($('#results').childElementCount));
+    });
+    return;
+  }
   $('#back').hidden = !state.city;
   $('#forget').hidden = !state.city;
-  if (choosing) showPicker();
-  else renderDashboard(state, lang, () => send('refresh'));
+  if (choosing) {
+    if (!keepResults) showPicker();
+  } else renderDashboard(state, lang, () => send('refresh'));
 }
 
 async function send(type, payload = {}) {
@@ -50,7 +65,7 @@ async function send(type, payload = {}) {
     const ok = await chrome.runtime.sendMessage({ type, ...payload });
     if (!ok) throw new Error('Worker failed');
     state = await storage.get();
-    if (!choosing) render();
+    if (!choosing && !stationCity) render();
   } catch {
     $(choosing ? '#notice' : '#status').textContent = t.error;
   } finally {
@@ -68,10 +83,17 @@ function stopSearch() {
 
 function select(city) {
   stopSearch();
-  choosing = false;
-  state = { city };
+  stationCity = { ...city, lang: city.lang ?? lang };
   render();
-  void send('select', { city, lang });
+}
+
+function selectStation(station) {
+  const city = stationCity;
+  stationCity = undefined;
+  choosing = false;
+  state = { city, station, translation: state.translation };
+  render();
+  void send('select', { city, station, lang });
 }
 
 function showCities(cities) {
@@ -190,6 +212,7 @@ for (const button of languages)
     void send('language', { lang });
   };
 $('#refresh').onclick = () => send('refresh');
+$('#change-station').onclick = () => select(state.city);
 $('#city').onclick = () => {
   choosing = true;
   query.value = '';
@@ -210,7 +233,7 @@ query.oninput = showPicker;
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== 'local') return;
   state = await storage.get();
-  if (!choosing && state.city) render();
+  if (!choosing && !stationCity && state.city) render();
 });
 translate();
 render();

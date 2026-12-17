@@ -35,7 +35,12 @@ try {
   assert.deepEqual(requests, []);
   await page.press('#query', 'Enter');
   await page.locator('.result').filter({ hasText: 'Лондон' }).first().click();
+  await page.waitForSelector('#station-list button');
+  assert.equal(await page.textContent('#station-city'), 'Лондон');
+  assert.equal((await worker.evaluate(() => chrome.storage.local.get())).city, undefined);
+  await page.click('#citywide');
   await page.waitForSelector('.score b');
+  assert.equal(await page.textContent('#change-station span'), 'Весь город');
   assert.match(
     await page.getAttribute('#details', 'href'),
     /\/ru\/air-quality\/uk\/england\/london$/,
@@ -46,7 +51,36 @@ try {
   await page.waitForSelector('#nearby[open]');
   assert.equal(requests.length, before);
   await page.click('#confirm');
-  await page.waitForFunction(() => document.querySelector('#city b').textContent === 'Москва');
+  await page.waitForSelector('#station-list button');
+  assert.equal(await page.textContent('#station-city'), 'Москва');
+  assert.ok(await page.evaluate(() => document.body.offsetHeight <= 600));
+  await page.fill('#station-query', 'шАбо');
+  await page.waitForSelector('#map .aq-pin:not(.cluster)');
+  assert.equal(await page.locator('#station-list button').count(), 1);
+  await page.click('#map .aq-pin:not(.cluster)');
+  await page.waitForSelector('article:visible');
+  assert.match(await page.getAttribute('#details', 'href'), /moscow\/shabolovka$/);
+  const first = await worker.evaluate(() => chrome.storage.local.get());
+  assert.equal(first.station.name, 'Шаболовка');
+  assert.equal(await page.textContent('#city b'), 'Москва');
+  assert.equal(await page.textContent('#change-station span'), first.station.name);
+  assert.equal(await page.textContent('.score b'), String(first.report.aqi));
+  await page.waitForFunction(async () => (await chrome.action.getTitle({})).includes('Шаболовка'));
+  await page.click('#change-station');
+  await page.click('#station-back');
+  assert.equal(await page.textContent('#change-station span'), first.station.name);
+  await page.route('https://tiles.openfreemap.org/**', (route) => route.abort());
+  await page.click('#change-station');
+  await page.waitForFunction(() =>
+    document.querySelector('#map-status').textContent.includes('недоступна'),
+  );
+  const other = page.locator('#station-list button:not([aria-current])').first();
+  const nextId = await other.getAttribute('data-id');
+  await other.click();
+  await page.waitForFunction(async (id) => {
+    const { station, report } = await chrome.storage.local.get();
+    return station?.id === id && report;
+  }, nextId);
   await page.waitForSelector('article:not([hidden])');
   await page.click('button[lang="en"]');
   await page.waitForFunction(() => document.querySelector('#city b').textContent === 'Moscow');
@@ -56,12 +90,22 @@ try {
   assert.equal(state.lang, 'en');
   assert.equal(state.city.name, 'Москва');
   assert.equal(state.city.coordinates, undefined);
+  assert.equal(state.station.id, nextId);
+  assert.deepEqual(Object.keys(state.station).sort(), ['id', 'name', 'path']);
+  assert.equal(await page.textContent('#change-station span'), state.station.name);
+  assert.equal(
+    await page.getAttribute('#details', 'href'),
+    'https://www.iqair.com/air-quality' + state.station.path,
+  );
+  assert.ok((await worker.evaluate(() => chrome.action.getTitle({}))).includes(state.station.name));
   assert.equal(await page.textContent('.score b'), String(state.report.aqi));
   assert.ok(state.report.pollutants.length > 0);
   assert.ok(await worker.evaluate(() => chrome.alarms.get('check-air')));
   await page.evaluate(() => document.fonts.ready);
   assert.ok(await page.evaluate(() => document.body.offsetHeight <= 600));
-  console.log('Live search, location, languages, layout, persistence and alarm passed.');
+  console.log(
+    'Manual and automatic city selection, map, search, list fallback, station persistence, languages and alarm passed.',
+  );
 
   await browser.setOffline(true);
   await worker.evaluate(async () => {
@@ -78,10 +122,17 @@ try {
   await page.waitForSelector('#forget', { state: 'hidden' });
   assert.deepEqual(await worker.evaluate(() => chrome.storage.local.get()), { lang: 'en' });
   assert.equal(await worker.evaluate(() => chrome.alarms.get('check-air')), undefined);
-  assert.equal(await worker.evaluate(() => chrome.action.getTitle({})), 'AirLens');
+  assert.equal(
+    await worker.evaluate(() => chrome.action.getTitle({})),
+    await worker.evaluate(() => chrome.i18n.getMessage('extensionName')),
+  );
   assert.ok(requests.some((url) => url.includes('q=Moscow')));
   for (const url of requests) {
-    assert.ok(['website-api.airvisual.com', 'www.iqair.com'].includes(new URL(url).hostname));
+    assert.ok(
+      ['website-api.airvisual.com', 'www.iqair.com', 'tiles.openfreemap.org'].includes(
+        new URL(url).hostname,
+      ),
+    );
     assert.doesNotMatch(url, /latitude|longitude|55\.75|37\.62/);
   }
   console.log('Offline lookup, consent, network checks and erasure passed.');
