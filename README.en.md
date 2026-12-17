@@ -7,7 +7,7 @@
 
 AirLens shows air quality in your chosen city or at a specific monitoring station on the Microsoft Edge toolbar. The icon color reflects the US AQI category. Hover over it for the exact reading or click it to see the forecast for the next six hours.
 
-[Download AirLens 1.1.0](https://raw.githubusercontent.com/xarisdev/AirLens/main/dist/AirLens-1.1.0.zip) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/xarisdev/AirLens/issues)
+[**Get AirLens from Microsoft Edge Add-ons**](https://microsoftedge.microsoft.com/addons/detail/ginihjlfbmdgdlihdecnjafhoiepioca) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/xarisdev/AirLens/issues)
 
 <p>
   <img src="docs/city-en.png" width="31%" alt="Choose a city manually or use your location in AirLens">
@@ -17,11 +17,9 @@ AirLens shows air quality in your chosen city or at a specific monitoring statio
 
 ## Install in Microsoft Edge
 
-1. Download [AirLens-1.1.0.zip](https://raw.githubusercontent.com/xarisdev/AirLens/main/dist/AirLens-1.1.0.zip) and extract it to a folder you plan to keep.
-2. Open `edge://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and select the folder containing `manifest.json`. If you downloaded the repository source code, select the [`extension/`](extension/) folder.
-4. Pin AirLens to the toolbar. Click the icon, enter a city name and click **Search**, or select **Use my location** and confirm the suggested city.
-5. Pick a station on the map or from the list. Search by station name or district. A blue circle shows the number of nearby stations. Click it to zoom in. Choose **Citywide** for the city report.
+1. Open [AirLens in Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ginihjlfbmdgdlihdecnjafhoiepioca), click **Get** and confirm by selecting **Add extension**.
+2. Pin AirLens to the toolbar. Click the icon, enter a city name and click **Search**, or select **Use my location** and confirm the suggested city.
+3. Pick a station on the map or from the list. Search by station name or district. A blue circle shows the number of nearby stations. Click it to zoom in. Choose **Citywide** for the city report.
 
 To switch stations later, click the station name or **Citywide** under the city name. Stations without coordinates are available in the list. If the map fails to load, the list still works. If IQAir has no stations in your city, choose **Citywide**.
 
